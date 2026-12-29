@@ -220,7 +220,7 @@ section.panel.active{display:block}
     </section>
 
     <section class="panel" id="panel-messages">
-      <h1>留言</h1><p class="sub">游客留言板内容，删除后前台立即不显示。</p>
+      <h1>留言</h1><p class="sub">留言板与文章评论，删除后前台立即不显示。</p>
       <div id="messageList"></div>
     </section>
 
@@ -328,8 +328,9 @@ async function loadAll() {
     : '<div class="empty">还没有照片。</div>';
   const messages = await api('/messages');
   $('messageList').innerHTML = messages.length
-    ? `<table><thead><tr><th>昵称</th><th>留言</th><th>时间</th><th>操作</th></tr></thead><tbody>${
+    ? `<table><thead><tr><th>昵称</th><th>留言</th><th>来源</th><th>时间</th><th>操作</th></tr></thead><tbody>${
         messages.map(m => `<tr><td>${esc(m.nickname)}</td><td>${esc(m.content)}</td>
+          <td>${m.post_slug ? '文章：' + esc(m.post_slug) : '留言板'}</td>
           <td>${esc(String(m.created_at || '').slice(0, 16))}</td>
           <td><button class="btn ghost sm" style="color:var(--red)" onclick=\"del('messages',${m.id},this)\">删除</button></td></tr>`).join('')
       }</tbody></table>`

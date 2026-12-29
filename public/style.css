@@ -50,3 +50,7 @@ footer{text-align:center;color:#64748b;padding:36px;border-top:1px solid rgba(25
 .msg-head b{color:#7dd3fc}.msg-head small{color:#64748b}
 .msg p{margin:0;line-height:1.7;color:#dbe4f3;word-break:break-word}
 @media(max-width:640px){.gb-form{padding:16px}.gb-emoji .emoji{font-size:22px;padding:6px}.nav nav{flex-wrap:wrap;justify-content:flex-end}}
+.views{white-space:nowrap;color:#7dd3fc}
+.comments{margin-top:56px;border-top:1px solid rgba(255,255,255,.1);padding-top:28px}
+.comments h2{margin:0 0 6px}
+@media(max-width:640px){.comments{margin-top:40px}.comments .gb-form{padding:16px}}
