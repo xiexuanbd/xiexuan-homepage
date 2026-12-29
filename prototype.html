@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ivan 博客后台 · 原型</title>
+<style>
+/* Carbon Design System — Gray 100 (dark) tokens, self-contained, no CDN */
+:root{
+  --bg:#161616; --layer:#262626; --layer2:#393939; --layer3:#525252;
+  --border:#393939; --border-strong:#6f6f6f;
+  --text:#f4f4f4; --text2:#c6c6c6; --text3:#8d8d8d;
+  --blue:#0f62fe; --blue-hover:#0353e9; --blue-text:#78a9ff;
+  --green:#42be65; --yellow:#f1c21b; --red:#fa4d56; --red-hover:#da1e28;
+  --field:#262626; --focus:#ffffff;
+  --font:"IBM Plex Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0!important}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+a{color:var(--blue-text);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+
+/* ===== prototype switcher (not part of product) ===== */
+.proto-bar{position:fixed;top:0;left:0;right:0;z-index:99;background:#000;border-bottom:1px solid var(--border);
+  display:flex;gap:0;align-items:center;padding:0 16px;height:40px;overflow-x:auto}
+.proto-bar span{color:var(--yellow);font-size:12px;margin-right:16px;white-space:nowrap}
+.proto-bar button{background:none;border:0;color:var(--text2);padding:10px 14px;font-size:13px;white-space:nowrap}
+.proto-bar button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--blue)}
+.stage{padding-top:40px}
+.view{display:none}.view.on{display:block}
+
+/* ===== Carbon Header / SideNav ===== */
+.header{height:48px;background:#161616;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:16px}
+.header .brand{font-weight:600;font-size:14px}.header .brand b{font-weight:400;color:var(--text2)}
+.header .sp{flex:1}.header .user{color:var(--text2);font-size:13px}
+.shell{display:flex;min-height:calc(100vh - 88px)}
+.sidenav{width:256px;background:#161616;border-right:1px solid var(--border);padding:16px 0;flex:none}
+.sidenav a{display:flex;justify-content:space-between;padding:10px 16px;color:var(--text2);font-size:14px;border-left:3px solid transparent}
+.sidenav a:hover{background:var(--layer);color:var(--text)}
+.sidenav a.on{background:var(--layer2);color:var(--text);border-left-color:var(--blue);font-weight:600}
+.sidenav .cnt{color:var(--text3);font-family:var(--mono);font-size:12px}
+.main{flex:1;padding:32px;max-width:1200px;min-width:0}
+.crumb{color:var(--text2);font-size:12px;margin-bottom:8px}
+h1{font-size:32px;font-weight:300;line-height:1.25;margin-bottom:8px}
+.sub{color:var(--text2);margin-bottom:32px;max-width:640px}
+h2{font-size:20px;font-weight:400;margin:32px 0 16px}
+
+/* ===== Carbon components ===== */
+.btn{display:inline-flex;align-items:center;gap:32px;padding:0 16px;height:48px;border:0;font-size:14px;background:var(--blue);color:#fff}
+.btn:hover{background:var(--blue-hover)}
+.btn.secondary{background:var(--layer3)}.btn.secondary:hover{background:#6f6f6f}
+.btn.ghost{background:none;color:var(--blue-text);height:40px;padding:0 12px;gap:8px}
+.btn.ghost:hover{background:var(--layer)}
+.btn.danger{background:var(--red-hover)}.btn.danger:hover{background:#ba1b23}
+.btn.sm{height:32px;padding:0 12px;gap:8px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--border);border:1px solid var(--border)}
+.tile{background:var(--layer);padding:16px;min-height:144px;display:flex;flex-direction:column}
+.tile .k{color:var(--text2);font-size:13px}
+.tile .v{font-size:42px;font-weight:300;margin:auto 0 4px;font-variant-numeric:tabular-nums}
+.tile .d{color:var(--text3);font-size:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:12px!important;font-size:12px;background:var(--layer2);color:var(--text2)}
+.tag.green{background:#044317;color:#6fdc8c}.tag.gray{background:var(--layer2)}
+.tag.blue{background:#002d9c;color:#a6c8ff}
+table{width:100%;border-collapse:collapse;background:var(--layer)}
+th{text-align:left;background:var(--layer2);color:var(--text);font-weight:600;font-size:13px;padding:12px 16px}
+td{padding:12px 16px;border-top:1px solid var(--border);color:var(--text2);vertical-align:middle}
+td:first-child{color:var(--text)}
+tr:hover td{background:#2e2e2e}
+.toolbar{display:flex;gap:1px;align-items:stretch;margin-bottom:1px;flex-wrap:wrap}
+.search{flex:1;min-width:200px;background:var(--field);border:0;border-bottom:1px solid var(--border-strong);
+  color:var(--text);padding:0 16px;height:48px;font-size:14px;font-family:inherit}
+.search::placeholder{color:var(--text3)}
+.field{margin-bottom:24px;max-width:640px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:8px}
+.field .hint{font-size:12px;color:var(--text3);margin-top:4px}
+.input,textarea.input,select.input{width:100%;background:var(--field);border:0;border-bottom:1px solid var(--border-strong);
+  color:var(--text);padding:0 16px;height:40px;font-size:14px;font-family:inherit}
+textarea.input{height:auto;padding:12px 16px;line-height:1.6;resize:vertical}
+.input:focus{outline:2px solid var(--focus);outline-offset:-2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:900px}
+.toggle{display:flex;align-items:center;gap:12px}
+.toggle .sw{width:48px;height:24px;border-radius:12px!important;background:var(--layer3);position:relative;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%!important;background:#fff;transition:left .15s}
+.toggle input{display:none}.toggle input:checked + .sw{background:var(--green)}
+.toggle input:checked + .sw::after{left:27px}
+.notif{border-left:3px solid var(--blue);background:var(--layer);padding:14px 16px;margin-bottom:24px;display:flex;gap:12px;max-width:900px}
+.notif b{font-weight:600}.notif p{color:var(--text2)}
+.notif.ok{border-left-color:var(--green)}
+.actions{display:flex;gap:1px;margin-top:32px;flex-wrap:wrap}
+.empty{background:var(--layer);padding:48px 32px;color:var(--text2)}
+.empty b{color:var(--text);display:block;font-size:16px;margin-bottom:8px;font-weight:400}
+
+/* ===== Login ===== */
+.login-wrap{min-height:calc(100vh - 40px);display:grid;grid-template-columns:1fr 1fr}
+.login-left{padding:64px;display:flex;flex-direction:column;justify-content:space-between;
+  background:radial-gradient(600px 400px at 20% 80%,#002d9c55,transparent),radial-gradient(500px 360px at 85% 15%,#491d8b55,transparent),#161616}
+.login-left .brand{font-size:14px}.login-left .brand b{color:var(--text2);font-weight:400}
+.login-left .big{font-size:42px;font-weight:300;line-height:1.3}
+.login-left .big small{display:block;font-size:16px;color:var(--text2);margin-top:16px}
+.login-right{background:var(--layer);padding:64px;display:flex;align-items:center}
+.login-box{width:100%;max-width:400px}
+.login-box h1{font-size:28px;margin-bottom:8px}
+.err{border-left:3px solid var(--red);background:#2d1618;padding:12px 16px;margin-bottom:24px;color:var(--text2);display:none}
+@media(max-width:800px){
+  .sidenav{display:none}.main{padding:20px 16px}
+  .login-wrap{grid-template-columns:1fr}.login-left{padding:32px 24px}.login-right{padding:32px 24px}
+  .login-left .big{font-size:28px}.grid2{grid-template-columns:1fr}
+  table .hide-m{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="proto-bar" aria-label="原型页面切换">
+  <span>原型 · Carbon Gray 100</span>
+  <button class="on" data-v="login">登录</button>
+  <button data-v="dash">仪表盘</button>
+  <button data-v="posts">文章列表</button>
+  <button data-v="edit">编辑文章</button>
+  <button data-v="settings">站点设置</button>
+</nav>
+
+<div class="stage">
+
+<!-- ============ 登录 ============ -->
+<section class="view on" id="v-login">
+  <div class="login-wrap">
+    <div class="login-left">
+      <div class="brand">IvanXie <b>博客后台</b></div>
+      <div class="big">好好睡觉<br>是目前世界的真理
+        <small>Sleep well — the one truth that still holds.</small></div>
+      <div style="color:var(--text3);font-size:12px">隐藏入口 · 请勿分享此地址</div>
+    </div>
+    <div class="login-right">
+      <form class="login-box" onsubmit="return fakeLogin(event)">
+        <h1>登录</h1>
+        <p class="sub" style="margin-bottom:32px">使用管理员账号继续。</p>
+        <div class="err" id="login-err">账号或密码错误，请重试。</div>
+        <div class="field"><label for="u">账号</label>
+          <input class="input" id="u" autocomplete="username" value="ivan"></div>
+        <div class="field"><label for="p">密码</label>
+          <input class="input" id="p" type="password" autocomplete="current-password" placeholder="请输入密码">
+          <div class="hint">连续输错将被临时锁定。</div></div>
+        <button class="btn" style="width:100%;justify-content:space-between">登录 <span>→</span></button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 后台外壳（仪表盘/列表/编辑/设置共用） ============ -->
+<section class="view" id="v-app">
+  <header class="header">
+    <div class="brand">IvanXie <b>博客后台</b></div>
+    <div class="sp"></div>
+    <span class="user">ivan</span>
+    <button class="btn ghost sm" onclick="show('login')">退出登录</button>
+  </header>
+  <div class="shell">
+    <nav class="sidenav">
+      <a href="#" data-nav="dash" onclick="return nav(this,'dash')">仪表盘</a>
+      <a href="#" data-nav="posts" onclick="return nav(this,'posts')">文章 <span class="cnt" id="cnt-posts">0</span></a>
+      <a href="#" onclick="return nav(this,'posts')">作品 <span class="cnt">0</span></a>
+      <a href="#" onclick="return nav(this,'posts')">相册 <span class="cnt">0</span></a>
+      <a href="#" data-nav="settings" onclick="return nav(this,'settings')">站点设置</a>
+      <a href="#" onclick="return nav(this,'settings')">账号安全</a>
+    </nav>
+    <main class="main">
+
+      <!-- 仪表盘 -->
+      <div class="page" id="p-dash">
+        <div class="crumb">后台 / 仪表盘</div>
+        <h1>仪表盘</h1>
+        <p class="sub">博客当前真实数据。保存后前台立即生效，无需重新部署。</p>
+        <div class="tiles">
+          <div class="tile"><span class="k">已发布文章</span><span class="v">0</span><span class="d">草稿 0 篇</span></div>
+          <div class="tile"><span class="k">作品</span><span class="v">0</span><span class="d">前台作品页展示</span></div>
+          <div class="tile"><span class="k">照片</span><span class="v">0</span><span class="d">前台相册展示</span></div>
+          <div class="tile"><span class="k">数据库</span><span class="v" style="font-size:24px;padding-top:14px">MySQL</span><span class="d"><span class="tag green">连接正常</span></span></div>
+        </div>
+        <h2>快捷操作</h2>
+        <div class="actions" style="margin-top:0">
+          <button class="btn" onclick="nav(null,'edit')">写文章 <span>+</span></button>
+          <button class="btn secondary" onclick="nav(null,'settings')">改首页大字</button>
+          <button class="btn secondary" onclick="nav(null,'posts')">管理文章</button>
+        </div>
+        <h2>最近动态</h2>
+        <div class="empty"><b>还没有动态</b>发布第一篇文章后，这里会显示真实记录。</div>
+      </div>
+
+      <!-- 文章列表 -->
+      <div class="page" id="p-posts" hidden>
+        <div class="crumb">后台 / 文章</div>
+        <h1>文章</h1>
+        <p class="sub">草稿不会出现在前台。发布后立即显示。</p>
+        <div class="toolbar">
+          <input class="search" placeholder="按标题搜索" aria-label="按标题搜索">
+          <button class="btn secondary">筛选</button>
+          <button class="btn" onclick="nav(null,'edit')">新建文章 <span>+</span></button>
+        </div>
+        <table>
+          <thead><tr><th>标题</th><th class="hide-m">分类</th><th>状态</th><th class="hide-m">更新时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td colspan="5"><div class="empty" style="padding:32px"><b>还没有文章</b>点「新建文章」写第一篇，保存即生效。</div></td></tr>
+            <!-- 示例行样式（原型演示，非真实数据）：
+            <tr><td>示例标题</td><td class="hide-m">技术</td><td><span class="tag green">已发布</span></td>
+            <td class="hide-m">2026-12-29 12:00</td>
+            <td><button class="btn ghost sm">编辑</button><button class="btn ghost sm" style="color:var(--red)">删除</button></td></tr> -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 编辑文章 -->
+      <div class="page" id="p-edit" hidden>
+        <div class="crumb">后台 / 文章 / 编辑</div>
+        <h1>编辑文章</h1>
+        <p class="sub">正文支持 Markdown。保存后前台立即更新。</p>
+        <div class="notif ok" id="save-ok" hidden><div><b>已保存。</b><p>前台已立即生效。</p></div></div>
+        <div class="field" style="max-width:900px"><label>标题 *</label>
+          <input class="input" placeholder="文章标题"></div>
+        <div class="grid2">
+          <div class="field"><label>分类</label>
+            <select class="input"><option>技术</option><option>生活感悟</option><option>随笔</option></select></div>
+          <div class="field"><label>标签</label>
+            <input class="input" placeholder="多个标签用逗号分隔"></div>
+        </div>
+        <div class="field" style="max-width:900px"><label>摘要</label>
+          <textarea class="input" rows="2" placeholder="列表页显示的简介"></textarea></div>
+        <div class="field" style="max-width:900px"><label>封面图</label>
+          <button class="btn secondary sm" type="button">上传图片</button>
+          <div class="hint">仅图片，最大 8 MB。</div></div>
+        <div class="field" style="max-width:900px"><label>正文（Markdown）*</label>
+          <textarea class="input" rows="12" style="font-family:var(--mono)" placeholder="# 标题&#10;&#10;正文…"></textarea></div>
+        <div class="field"><label>发布状态</label>
+          <label class="toggle"><input type="checkbox" id="pub"><span class="sw"></span>
+          <span id="pub-label">草稿（前台不显示）</span></label></div>
+        <div class="actions">
+          <button class="btn" onclick="saved()">保存 <span>→</span></button>
+          <button class="btn secondary" onclick="nav(null,'posts')">取消</button>
+          <button class="btn danger" style="margin-left:auto">删除文章</button>
+        </div>
+      </div>
+
+      <!-- 站点设置 -->
+      <div class="page" id="p-settings" hidden>
+        <div class="crumb">后台 / 站点设置</div>
+        <h1>站点设置</h1>
+        <p class="sub">改完保存，首页和关于页立即更新。</p>
+        <div class="notif ok" id="set-ok" hidden><div><b>已保存。</b><p>前台已立即生效。</p></div></div>
+        <h2 style="margin-top:0">首页</h2>
+        <div class="field"><label>顶部小字</label><input class="input" value="IvanXie"></div>
+        <div class="grid2">
+          <div class="field"><label>大字第一行</label><input class="input" value="好好睡觉"></div>
+          <div class="field"><label>大字第二行</label><input class="input" value="是目前世界的真理"></div>
+        </div>
+        <div class="field"><label>英文副标题</label>
+          <input class="input" value="Sleep well — the one truth that still holds."></div>
+        <div class="field"><label>最新文章区简介</label>
+          <textarea class="input" rows="2">技术文章、生活感悟，还有一些照片。</textarea></div>
+        <h2>关于页</h2>
+        <div class="grid2">
+          <div class="field"><label>标题</label><input class="input" value="关于"></div>
+          <div class="field"><label>副题</label><input class="input" value="AI 时代的程序员。"></div>
+        </div>
+        <div class="field" style="max-width:900px"><label>正文</label>
+          <textarea class="input" rows="5">AI 搭档改变了我的工作方式。保持好奇心，探索新奇事物；在这里记录学习、踩坑、照片和作品，乐于分享和学习。</textarea></div>
+        <div class="field"><label>页脚晚安语</label><input class="input" value="晚安，IvanXie"></div>
+        <div class="actions">
+          <button class="btn" onclick="document.getElementById('set-ok').hidden=false;window.scrollTo(0,0)">保存设置 <span>→</span></button>
+        </div>
+        <h2>账号安全</h2>
+        <div class="grid2">
+          <div class="field"><label>当前密码</label><input class="input" type="password"></div>
+          <div class="field"><label>新密码</label><input class="input" type="password">
+            <div class="hint">改密后其他登录会话全部失效。</div></div>
+        </div>
+        <div class="actions"><button class="btn secondary">修改密码</button></div>
+      </div>
+
+    </main>
+  </div>
+</section>
+</div>
+
+<script>
+const barBtns=[...document.querySelectorAll('.proto-bar button')];
+function show(v){
+  document.getElementById('v-login').classList.toggle('on',v==='login');
+  document.getElementById('v-app').classList.toggle('on',v!=='login');
+  if(v!=='login') nav(null,v);
+  barBtns.forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+function nav(el,page){
+  document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='p-'+page);
+  document.querySelectorAll('.sidenav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===page||(page==='edit'&&a.dataset.nav==='posts')));
+  barBtns.forEach(b=>b.classList.toggle('on',b.dataset.v===page));
+  window.scrollTo(0,0);return false;
+}
+barBtns.forEach(b=>b.onclick=()=>show(b.dataset.v));
+function fakeLogin(e){
+  e.preventDefault();
+  if(!document.getElementById('p').value){
+    document.getElementById('login-err').style.display='block';return false;
+  }
+  show('dash');return false;
+}
+function saved(){document.getElementById('save-ok').hidden=false;window.scrollTo(0,0)}
+document.getElementById('pub').addEventListener('change',e=>{
+  document.getElementById('pub-label').textContent=e.target.checked?'已发布（前台立即显示）':'草稿（前台不显示）';
+});
+</script>
+</body>
+</html>
