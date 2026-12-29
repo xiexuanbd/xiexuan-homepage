@@ -1,0 +1,70 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import BlogLatestPosts from '~/components/widgets/BlogLatestPosts.astro';
+import site from '~/data/site.json';
+
+const metadata = {
+  title: 'IvanXie',
+  description: '好好睡觉是目前世界的真理。IvanXie 的个人博客：技术文章、生活感悟、作品与照片。',
+  ignoreTitleTemplate: true,
+};
+---
+
+<Layout metadata={metadata}>
+  <section class="relative flex min-h-[82vh] items-center overflow-hidden">
+    <div class="aurora" data-fx="aurora" aria-hidden="true"><span class="aurora__blob aurora__blob--a"></span><span class="aurora__blob aurora__blob--b"></span><span class="aurora__blob aurora__blob--c"></span><span class="aurora__stars"></span></div>
+    <script is:inline>
+      // 每次进入首页随机选一种流动特效配色：极光 / 星云 / 深海
+      (function () {
+        var fx = ['aurora', 'nebula', 'deepsea'];
+        var el = document.querySelector('.aurora');
+        if (el) el.dataset.fx = fx[Math.floor(Math.random() * fx.length)];
+      })();
+    </script>
+    <div class="relative mx-auto w-full max-w-6xl px-6 py-24 text-center">
+      <p class="mb-8 text-sm tracking-[0.45em] text-muted uppercase">{site.heroEyebrow}</p>
+      <h1 class="text-5xl leading-tight font-bold tracking-tight text-heading sm:text-6xl lg:text-7xl">
+        {site.heroLine1}<br />{site.heroLine2}<span class="text-accent">{site.heroHighlight}</span>
+      </h1>
+      <p class="mx-auto mt-10 max-w-2xl text-xl text-muted italic sm:text-2xl">
+        “{site.heroSubtitleEn}”
+      </p>
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-4">
+        <a href="/blog" class="btn-primary rounded-full px-7 py-3 font-medium">读博客</a>
+        <a href="/works" class="rounded-full border border-gray-500/40 px-7 py-3 font-medium text-heading transition hover:border-accent hover:text-accent">看作品</a>
+      </div>
+    </div>
+  </section>
+
+  <BlogLatestPosts title="最新文章" information={site.blogIntro} />
+</Layout>
+
+<style>
+  /* 三种配色，JS 每次进入随机选一种（data-fx），无切换按钮 */
+  .aurora { position:absolute; inset:0; overflow:hidden; pointer-events:none; background:radial-gradient(ellipse_at_top, var(--fx-glow), transparent 55%);
+    --fx-glow:rgba(91,140,255,.14);
+    --fx-a1:rgba(56,189,248,.75); --fx-a2:rgba(59,130,246,.25);
+    --fx-b1:rgba(167,139,250,.7); --fx-b2:rgba(217,70,239,.22);
+    --fx-c1:rgba(45,212,191,.5); --fx-c2:rgba(34,197,94,.16); }
+  .aurora[data-fx="nebula"] {
+    --fx-glow:rgba(217,70,239,.13);
+    --fx-a1:rgba(192,132,252,.75); --fx-a2:rgba(139,92,246,.28);
+    --fx-b1:rgba(244,114,182,.65); --fx-b2:rgba(217,70,239,.24);
+    --fx-c1:rgba(251,113,133,.45); --fx-c2:rgba(168,85,247,.16); }
+  .aurora[data-fx="deepsea"] {
+    --fx-glow:rgba(13,148,136,.14);
+    --fx-a1:rgba(34,211,238,.6); --fx-a2:rgba(2,132,199,.28);
+    --fx-b1:rgba(45,212,191,.6); --fx-b2:rgba(13,148,136,.24);
+    --fx-c1:rgba(52,211,153,.45); --fx-c2:rgba(5,150,105,.16); }
+  .aurora__blob { position:absolute; border-radius:9999px; filter:blur(70px); opacity:.55; will-change:transform; }
+  .aurora__blob--a { width:55vw; height:55vw; max-width:640px; max-height:640px; left:-12%; top:-28%; background:radial-gradient(circle at 30% 30%, var(--fx-a1), var(--fx-a2) 55%, transparent 72%); animation:aurora-a 18s ease-in-out infinite alternate; }
+  .aurora__blob--b { width:48vw; height:48vw; max-width:560px; max-height:560px; right:-10%; top:-18%; background:radial-gradient(circle at 60% 40%, var(--fx-b1), var(--fx-b2) 55%, transparent 72%); animation:aurora-b 22s ease-in-out infinite alternate; }
+  .aurora__blob--c { width:42vw; height:42vw; max-width:480px; max-height:480px; left:32%; bottom:-38%; background:radial-gradient(circle at 50% 50%, var(--fx-c1), var(--fx-c2) 55%, transparent 72%); animation:aurora-c 26s ease-in-out infinite alternate; }
+  .aurora__stars { position:absolute; inset:0; opacity:.5; background-image:radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%),radial-gradient(1px 1px at 28% 68%, #cfe4ff 50%, transparent 51%),radial-gradient(1.5px 1.5px at 44% 16%, #fff 50%, transparent 51%),radial-gradient(1px 1px at 61% 38%, #e9d5ff 50%, transparent 51%),radial-gradient(1px 1px at 76% 20%, #fff 50%, transparent 51%),radial-gradient(1.5px 1.5px at 88% 58%, #ccfbf1 50%, transparent 51%),radial-gradient(1px 1px at 8% 82%, #dbeafe 50%, transparent 51%),radial-gradient(1px 1px at 93% 84%, #fff 50%, transparent 51%); animation:stars-twinkle 7s ease-in-out infinite alternate; }
+  @keyframes aurora-a { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(9vw,6vh,0) scale(1.15); } }
+  @keyframes aurora-b { from { transform:translate3d(0,0,0) scale(1.1); } to { transform:translate3d(-8vw,9vh,0) scale(.95); } }
+  @keyframes aurora-c { from { transform:translate3d(0,0,0) scale(.95); } to { transform:translate3d(-6vw,-7vh,0) scale(1.18); } }
+  @keyframes stars-twinkle { from { opacity:.28; } to { opacity:.62; } }
+  @media (max-width:640px){ .aurora__blob{ filter:blur(46px); opacity:.45; } }
+  @media (prefers-reduced-motion: reduce){ .aurora__blob,.aurora__stars{ animation:none; } }
+</style>

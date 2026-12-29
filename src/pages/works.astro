@@ -1,0 +1,41 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import worksData from '~/data/works.json';
+
+const metadata = { title: '作品', description: 'IvanXie 的作品展示。' };
+const works = (worksData.works ?? []) as { title: string; description?: string; image?: string; link?: string }[];
+---
+
+<Layout metadata={metadata}>
+  <section class="mx-auto max-w-6xl px-6 py-20">
+    <p class="mb-4 text-sm tracking-[0.35em] text-muted uppercase">Works</p>
+    <h1 class="text-4xl font-bold text-heading sm:text-5xl">作品</h1>
+    <p class="mt-4 max-w-2xl text-lg text-muted">做过的项目、工具和实验，会陆续整理到这里。</p>
+    {
+      works.length === 0 ? (
+        <div class="mt-14 rounded-3xl border border-dashed border-gray-500/40 px-6 py-20 text-center">
+          <p class="text-xl text-heading">还没有公开作品</p>
+          <p class="mt-2 text-muted">敬请期待，先去博客逛逛。</p>
+          <a href="/blog" class="btn-primary mt-8 inline-block rounded-full px-7 py-3 font-medium">读博客</a>
+        </div>
+      ) : (
+        <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {works.map((work) => (
+            <article class="overflow-hidden rounded-3xl border border-gray-500/20">
+              {work.image && <img src={work.image} alt={work.title} loading="lazy" class="aspect-[16/10] w-full object-cover" />}
+              <div class="px-6 py-5">
+                <h2 class="text-xl font-bold text-heading">{work.title}</h2>
+                {work.description && <p class="mt-2 text-muted">{work.description}</p>}
+                {work.link && (
+                  <a href={work.link} class="mt-4 inline-block font-medium text-accent">
+                    查看 →
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </section>
+</Layout>

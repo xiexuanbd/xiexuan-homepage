@@ -1,0 +1,21 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import site from '~/data/site.json';
+
+const paragraphs = site.aboutBody.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+
+const metadata = { title: '关于', description: '关于 IvanXie：AI 时代的程序员，探索新奇事物，乐于分享和学习。' };
+---
+
+<Layout metadata={metadata}>
+  <section class="mx-auto max-w-3xl px-6 py-20">
+    <p class="mb-4 text-sm tracking-[0.35em] text-muted uppercase">About</p>
+    <h1 class="text-4xl font-bold text-heading sm:text-5xl">{site.aboutTitle}</h1>
+    <p class="mt-4 text-xl text-muted">{site.aboutSubtitle}</p>
+    <div class="prose prose-lg mt-10 max-w-none dark:prose-invert">
+      {paragraphs.map((text) => <p>{text}</p>)}
+      <blockquote>好好睡觉是目前世界的真理。<br /><em>Sleep well — the one truth that still holds.</em></blockquote>
+      <p>可以在 <a href="https://github.com/xiexuanbd" target="_blank" rel="noopener">GitHub</a> 找到我。</p>
+    </div>
+  </section>
+</Layout>

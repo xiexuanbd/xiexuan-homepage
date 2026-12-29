@@ -1,0 +1,18 @@
+---
+import Item from '~/components/blog/GridItem.astro';
+import type { Post } from '~/types';
+
+export interface Props {
+  posts: Array<Post>;
+}
+
+const { posts } = Astro.props;
+---
+
+{posts.length === 0 ? (
+  <div class="rounded-2xl border border-dashed border-gray-500/40 px-6 py-16 text-center text-muted">还没有文章，敬请期待。</div>
+) : (
+  <div class="grid gap-6 row-gap-5 md:grid-cols-2 lg:grid-cols-4 -mb-6">
+    {posts.map((post) => <Item post={post} />)}
+  </div>
+)}
