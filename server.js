@@ -186,7 +186,7 @@ function md(src) {
 }
 async function layout(title, body) {
   const s = await getSettings();
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="好好睡觉是目前世界的真理。IvanXie 的个人博客。"><link rel="stylesheet" href="/style.css"></head><body>
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="好好睡觉是目前世界的真理。IvanXie 的个人博客。"><link rel="stylesheet" href="/style.css?v=flow3"></head><body>
 <header class="nav"><a class="logo" href="/">IvanXie</a><nav><a href="/">首页</a><a href="/blog">博客</a><a href="/works">作品</a><a href="/gallery">相册</a><a href="/about">关于</a></nav></header>
 <main>${body}</main><footer>${esc(s.footerNote)}</footer></body></html>`;
 }
