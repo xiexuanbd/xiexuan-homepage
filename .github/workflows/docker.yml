@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip site
+        run: |
+          if [ -f dist.zip ]; then unzip -o dist.zip; fi
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
