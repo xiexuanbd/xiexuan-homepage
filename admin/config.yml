@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms@5/schema/sveltia-cms.json
+# IvanXie 个人博客后台（Sveltia CMS，Decap 兼容格式）
+# 登录：Sign In with Token，粘贴 GitHub fine-grained PAT
+#       （只选 xiexuanbd/xiexuan-homepage，Contents: Read and write）
+# 保存即提交到 GitHub main，Actions 自动构建新镜像；Altare 需点一次 Redeploy 生效。
+
+backend:
+  name: github
+  repo: xiexuanbd/xiexuan-homepage
+  branch: main
+  # 没有 OAuth 服务器，只开放 Token 登录，避免出现点了没用的 GitHub 登录按钮
+  auth_methods: [token]
+
+site_url: http://us-phl02.altare.global:25768
+app_title: IvanXie 博客后台
+
+media_folder: public/images/uploads
+public_folder: /images/uploads
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: settings
+    label: 主页大字与关于
+    files:
+      - name: site
+        label: 大字 / 关于 / 页脚
+        file: src/data/site.json
+        format: json
+        fields:
+          - { label: 顶部小字, name: heroEyebrow, widget: string }
+          - { label: 大字第一行, name: heroLine1, widget: string }
+          - { label: 大字第二行（高亮词前）, name: heroLine2, widget: string }
+          - { label: 高亮词, name: heroHighlight, widget: string }
+          - { label: 英文副标题, name: heroSubtitleEn, widget: string }
+          - { label: 最新文章区简介, name: blogIntro, widget: string }
+          - { label: 关于页标题, name: aboutTitle, widget: string }
+          - { label: 关于页副题, name: aboutSubtitle, widget: string }
+          - label: 关于页正文（空一行分段）
+            name: aboutBody
+            widget: text
+          - { label: 页脚晚安语, name: footerNote, widget: string }
+
+  - name: post
+    label: 博客文章
+    folder: src/data/post
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}}'
+    sortable_fields:
+      fields: [publishDate, title]
+      default: { field: publishDate, direction: descending }
+    fields:
+      - { label: 标题, name: title, widget: string }
+      - label: 草稿（打开=不公开）
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+      - { label: 发布日期, name: publishDate, widget: datetime, required: false }
+      - { label: 摘要, name: excerpt, widget: text, required: false }
+      - { label: 分类, name: category, widget: string, required: false }
+      - label: 标签
+        name: tags
+        widget: list
+        required: false
+        field: { label: 标签, name: tag, widget: string }
+      - { label: 封面图, name: image, widget: image, required: false }
+      - { label: 作者, name: author, widget: string, default: IvanXie, required: false }
+      - { label: 正文, name: body, widget: markdown }
+
+  - name: gallery
+    label: 相册
+    files:
+      - name: gallery
+        label: 相册照片
+        file: src/data/gallery.json
+        format: json
+        fields:
+          - label: 照片列表
+            name: photos
+            widget: list
+            summary: '{{caption}}'
+            fields:
+              - { label: 照片, name: image, widget: image }
+              - { label: 说明, name: caption, widget: string, required: false }
+
+  - name: works
+    label: 作品
+    files:
+      - name: works
+        label: 作品展示
+        file: src/data/works.json
+        format: json
+        fields:
+          - label: 作品列表
+            name: works
+            widget: list
+            summary: '{{title}}'
+            fields:
+              - { label: 作品名, name: title, widget: string }
+              - { label: 介绍, name: description, widget: text, required: false }
+              - { label: 封面图, name: image, widget: image, required: false }
+              - { label: 链接, name: link, widget: string, required: false }
