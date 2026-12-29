@@ -210,7 +210,13 @@ async function home() {
 }
 
 // ---------- 留言板 ----------
-const ipHash = req => crypto.createHash('sha256').update(clientIp(req)).digest('hex');
+const ipHash = req => {
+  // 出口 IP 可能在同一网段内轮换，按 /24 网段 + UA 做限流指纹，避免刷屏绕过
+  let ip = clientIp(req);
+  const m = ip.match(/^(\d+\.\d+\.\d+)\.\d+$/);
+  if (m) ip = m[1] + '.0/24';
+  return crypto.createHash('sha256').update(ip + '|' + (req.headers['user-agent'] || '')).digest('hex');
+};
 const charLen = s => [...String(s)].length;
 async function guestbookList() {
   return all('SELECT id, nickname, content, created_at FROM messages WHERE status = 1 ORDER BY id DESC LIMIT 100');
