@@ -146,8 +146,13 @@ async function authedUser(req) {
   return one('SELECT id, username FROM users WHERE username = ?', [username]);
 }
 function clientIp(req) {
-  if (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for'])
-    return String(req.headers['x-forwarded-for']).split(',')[0].trim().slice(0, 64);
+  if (process.env.TRUST_PROXY === '1') {
+    // Cloudflare/反代下优先取真实访客 IP 头，XFF 首段可能轮换导致限流失效
+    const real = req.headers['cf-connecting-ip'] || req.headers['x-real-ip'];
+    if (real) return String(real).split(',')[0].trim().slice(0, 64);
+    if (req.headers['x-forwarded-for'])
+      return String(req.headers['x-forwarded-for']).split(',')[0].trim().slice(0, 64);
+  }
   return (req.socket.remoteAddress || '').slice(0, 64);
 }
 
