@@ -262,7 +262,15 @@ async function adminApi(req, res, url) {
   if (['POST', 'PUT', 'DELETE'].includes(req.method)) {
     if (req.headers['x-ivan-admin'] !== '1') return json(res, 403, { error: '请求不合法' }, ADMIN_HEADERS);
     const origin = req.headers.origin;
-    if (origin && new URL(origin).host !== req.headers.host) return json(res, 403, { error: '请求不合法' }, ADMIN_HEADERS);
+    if (origin) {
+      // 反代（Altare/Cloudflare）后 Host 可能是内网地址，公开域名在 X-Forwarded-Host
+      const hosts = [req.headers.host];
+      if (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-host'])
+        hosts.push(String(req.headers['x-forwarded-host']).split(',')[0].trim());
+      let originHost = '';
+      try { originHost = new URL(origin).host; } catch {}
+      if (!hosts.includes(originHost)) return json(res, 403, { error: '请求不合法' }, ADMIN_HEADERS);
+    }
   }
   const b = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await readBody(req).catch(() => ({})) : {};
   const J = (code, obj) => json(res, code, obj, ADMIN_HEADERS);
