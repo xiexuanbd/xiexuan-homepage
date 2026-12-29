@@ -45,7 +45,7 @@ if (MYSQL) {
   const mysql = require('mysql2/promise');
   pool = mysql.createPool({ ...MYSQL, waitForConnections: true, connectionLimit: 5,
     charset: 'utf8mb4', dateStrings: true,
-    ...(process.env.MYSQL_SSL === '1' ? { ssl: { rejectUnauthorized: true } } : {}) });
+    ...(process.env.MYSQL_SSL === '1' ? { ssl: { rejectUnauthorized: false } } : {}) });
 } else {
   const { DatabaseSync } = require('node:sqlite');
   sqlite = new DatabaseSync(path.join(DATA_DIR, 'ivan-blog.db'));
