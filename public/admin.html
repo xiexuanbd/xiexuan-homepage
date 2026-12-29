@@ -307,7 +307,7 @@ async function loadAll() {
           <td><span class="tag ${p.draft ? 'gray' : 'green'}">${p.draft ? '草稿' : '公开'}</span></td>
           <td>${esc(p.category || '—')}</td><td>${esc(String(p.created_at || '').slice(0, 10))}</td>
           <td><button class="btn ghost sm" onclick="editPost(${p.id})">编辑</button>
-              <button class="btn ghost sm" style="color:var(--red)" onclick="del('posts',${p.id})">删除</button></td></tr>`).join('')
+              <button class="btn ghost sm" style="color:var(--red)" onclick=\"del('posts',${p.id},this)\">删除</button></td></tr>`).join('')
       }</tbody></table>`
     : '<div class="empty">还没有文章。</div>';
   workCache = await api('/works');
@@ -316,14 +316,14 @@ async function loadAll() {
         workCache.map(w => `<tr><td>${w.cover ? `<img src="${esc(w.cover)}">` : '—'}</td><td>${esc(w.title)}</td>
           <td>${esc(w.description || '')}</td>
           <td><button class="btn ghost sm" onclick="editWork(${w.id})">编辑</button>
-              <button class="btn ghost sm" style="color:var(--red)" onclick="del('works',${w.id})">删除</button></td></tr>`).join('')
+              <button class="btn ghost sm" style="color:var(--red)" onclick=\"del('works',${w.id},this)\">删除</button></td></tr>`).join('')
       }</tbody></table>`
     : '<div class="empty">还没有作品。</div>';
   const photos = await api('/photos');
   $('photoList').innerHTML = photos.length
     ? `<table><thead><tr><th>照片</th><th>标题</th><th>说明</th><th>操作</th></tr></thead><tbody>${
         photos.map(p => `<tr><td><img src="${esc(p.url)}"></td><td>${esc(p.title || '—')}</td><td>${esc(p.caption || '')}</td>
-          <td><button class="btn ghost sm" style="color:var(--red)" onclick="del('photos',${p.id})">删除</button></td></tr>`).join('')
+          <td><button class="btn ghost sm" style="color:var(--red)" onclick=\"del('photos',${p.id},this)\">删除</button></td></tr>`).join('')
       }</tbody></table>`
     : '<div class="empty">还没有照片。</div>';
   const messages = await api('/messages');
@@ -331,7 +331,7 @@ async function loadAll() {
     ? `<table><thead><tr><th>昵称</th><th>留言</th><th>时间</th><th>操作</th></tr></thead><tbody>${
         messages.map(m => `<tr><td>${esc(m.nickname)}</td><td>${esc(m.content)}</td>
           <td>${esc(String(m.created_at || '').slice(0, 16))}</td>
-          <td><button class="btn ghost sm" style="color:var(--red)" onclick="del('messages',${m.id})">删除</button></td></tr>`).join('')
+          <td><button class="btn ghost sm" style="color:var(--red)" onclick=\"del('messages',${m.id},this)\">删除</button></td></tr>`).join('')
       }</tbody></table>`
     : '<div class="empty">还没有留言。</div>';
 }
@@ -392,8 +392,9 @@ async function savePhoto() {
     ['phUrl','phTitle','phCaption'].forEach(i => $(i).value = ''); await loadAll();
   } catch (e) { notify(e.message, 'error'); }
 }
-async function del(table, id) {
-  if (!confirm('确定删除？此操作不可恢复。')) return;
+async function del(table, id, btn) {
+  if (btn && btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = '确认删除？';
+    setTimeout(() => { btn.dataset.armed = ''; btn.textContent = '删除'; }, 4000); return; }
   try { await api('/' + table, { method: 'DELETE', body: JSON.stringify({ id }) }); notify('已删除。'); await loadAll(); }
   catch (e) { notify(e.message, 'error'); }
 }
