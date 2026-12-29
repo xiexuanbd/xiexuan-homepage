@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ivan Console</title>
+<style>
+/* IBM Carbon Design System · Gray 100 深色主题
+   色板: background #161616 / layer-01 #262626 / layer-02 #393939
+         text-primary #f4f4f4 / text-secondary #c6c6c6 / text-placeholder #6f6f6f
+         border-subtle #393939 / border-strong #6f6f6f
+         interactive Blue 60 #0f62fe / hover Blue 70 #0043ce / link Blue 40 #78a9ff
+         support-error Red 50 #fa4d56 / support-success Green 40 #42be65
+   规范: 方角(0 radius)、2px 焦点描边、48px 顶栏、IBM Plex Sans 字体栈
+   (不引外网 CDN 字体，避免国内加载失败；本机装有 IBM Plex 时自动使用) */
+:root{
+  --bg:#161616;--layer:#262626;--layer2:#393939;--field:#262626;
+  --text:#f4f4f4;--text2:#c6c6c6;--text3:#8d8d8d;--placeholder:#6f6f6f;
+  --border:#393939;--border-strong:#6f6f6f;
+  --blue:#0f62fe;--blue-hover:#0043ce;--link:#78a9ff;
+  --red:#fa4d56;--red-btn:#da1e28;--green:#42be65;--yellow:#f1c21b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--link)}
+:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* Carbon UI Shell 顶栏 */
+.header{position:fixed;inset:0 0 auto 0;height:48px;background:#161616;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;z-index:20}
+.header .name{padding:0 16px;font-weight:600;font-size:14px;white-space:nowrap}
+.header .name span{font-weight:400;color:var(--text2)}
+.header .spacer{flex:1}
+.header .who{color:var(--text2);font-size:14px;padding:0 16px}
+/* 侧边导航 */
+.sidenav{position:fixed;top:48px;left:0;bottom:0;width:256px;background:#161616;
+  border-right:1px solid var(--border);padding:16px 0;z-index:10}
+.sidenav button{display:flex;align-items:center;width:100%;height:32px;padding:0 16px;background:none;border:0;
+  border-left:4px solid transparent;color:var(--text2);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.sidenav button:hover{background:var(--layer);color:var(--text)}
+.sidenav button.active{background:var(--layer);border-left-color:var(--blue);color:var(--text);font-weight:600}
+main{margin:48px 0 0 256px;padding:32px;max-width:1100px}
+h1{font-size:28px;font-weight:400;line-height:1.25;margin:0 0 8px}
+h2{font-size:20px;font-weight:400;margin:0 0 16px}
+.sub{color:var(--text2);margin:0 0 32px}
+.tile{background:var(--layer);padding:24px;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:var(--border);border:1px solid var(--border)}
+.stat{background:var(--layer);padding:20px}
+.stat .num{font-size:42px;font-weight:300;line-height:1.2}
+.stat .lbl{color:var(--text2);font-size:14px}
+/* Carbon 表单 */
+.field{margin-bottom:24px}
+label{display:block;font-size:12px;color:var(--text2);margin-bottom:8px;letter-spacing:.32px}
+input[type=text],input[type=password],input[type=url],textarea,select{
+  width:100%;background:var(--field);border:0;border-bottom:1px solid var(--border-strong);
+  color:var(--text);font:inherit;font-size:14px;padding:11px 16px;border-radius:0;outline:none}
+input::placeholder,textarea::placeholder{color:var(--placeholder)}
+input:focus,textarea:focus,select:focus{outline:2px solid #fff;outline-offset:-2px}
+textarea{min-height:96px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.helper{font-size:12px;color:var(--text3);margin-top:4px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--blue)}
+input[type=file]{color:var(--text2);font-size:14px;margin-top:8px}
+/* Carbon 按钮：方角、左对齐文字、右侧留图标位 */
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:32px;min-width:160px;
+  height:48px;padding:0 16px;background:var(--blue);color:#fff;border:0;border-radius:0;
+  font:inherit;font-size:14px;cursor:pointer}
+.btn:hover{background:var(--blue-hover)}
+.btn.secondary{background:var(--layer2);color:var(--text)}
+.btn.secondary:hover{background:#4c4c4c}
+.btn.ghost{background:transparent;color:var(--link);min-width:0;height:40px}
+.btn.ghost:hover{background:var(--layer)}
+.btn.danger{background:var(--red-btn)}
+.btn.danger:hover{background:#b81921}
+.btn.sm{height:32px;min-width:0;padding:0 12px;font-size:14px;gap:12px}
+.actions{display:flex;gap:1px;flex-wrap:wrap;margin-top:8px}
+/* Carbon Inline Notification */
+.notify{display:none;border-left:3px solid var(--blue);background:var(--layer);
+  padding:14px 16px;margin-bottom:24px;font-size:14px}
+.notify.show{display:block}
+.notify.success{border-left-color:var(--green)}
+.notify.error{border-left-color:var(--red)}
+.notify b{font-weight:600;margin-right:8px}
+/* Carbon Tag */
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:12px;
+  background:#0043ce;color:#d0e2ff;font-size:12px}
+.tag.gray{background:var(--layer2);color:var(--text2)}
+.tag.green{background:#044317;color:#a7f0ba}
+/* Carbon Data Table */
+table{width:100%;border-collapse:collapse;background:var(--layer)}
+th{background:var(--layer2);color:var(--text);font-size:14px;font-weight:600;text-align:left;
+  padding:12px 16px;border-bottom:1px solid var(--border)}
+td{padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+td:first-child{color:var(--text)}
+tr:hover td{background:#2e2e2e}
+td img{max-height:48px;display:block}
+.empty{color:var(--text3);padding:24px;background:var(--layer)}
+/* 登录 */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{width:100%;max-width:448px;background:var(--layer);padding:40px}
+.login-card h1{font-size:28px;margin-bottom:8px}
+.login-card .sub{margin-bottom:32px}
+.login-card .btn{width:100%}
+section.panel{display:none}
+section.panel.active{display:block}
+@media(max-width:760px){
+  .sidenav{position:static;width:auto;margin-top:48px;border-right:0;border-bottom:1px solid var(--border);
+    display:flex;overflow-x:auto;padding:0}
+  .sidenav button{white-space:nowrap;height:48px;border-left:0;border-bottom:3px solid transparent}
+  .sidenav button.active{border-bottom-color:var(--blue)}
+  main{margin:0;padding:24px 16px}
+  .row{grid-template-columns:1fr}
+  .login-card{padding:28px 20px}
+}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login-wrap" hidden>
+  <div class="login-card">
+    <h1>Ivan Console</h1>
+    <p class="sub">登录后管理博客内容，保存立即生效。</p>
+    <div class="notify error" id="loginErr"></div>
+    <form id="loginForm">
+      <div class="field"><label for="username">账号</label>
+        <input id="username" type="text" autocomplete="username" placeholder="ivan" required></div>
+      <div class="field"><label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required></div>
+      <button class="btn" type="submit">登录 <span aria-hidden="true">→</span></button>
+    </form>
+  </div>
+</div>
+
+<div id="appView" hidden>
+  <header class="header">
+    <div class="name">Ivan <span>Console</span></div>
+    <div class="spacer"></div>
+    <span class="tag gray" id="dbTag"></span>
+    <div class="who" id="who"></div>
+    <button class="btn ghost" onclick="logout()">退出登录</button>
+  </header>
+  <nav class="sidenav" id="sidenav">
+    <button data-panel="overview" class="active">概览</button>
+    <button data-panel="settings">站点设置</button>
+    <button data-panel="posts">文章</button>
+    <button data-panel="works">作品</button>
+    <button data-panel="photos">相册</button>
+    <button data-panel="account">账户安全</button>
+  </nav>
+  <main>
+    <div class="notify" id="notify"></div>
+
+    <section class="panel active" id="panel-overview">
+      <h1>概览</h1><p class="sub">博客内容统计，数据来自数据库实时查询。</p>
+      <div class="grid" id="stats"></div>
+    </section>
+
+    <section class="panel" id="panel-settings">
+      <h1>站点设置</h1><p class="sub">主页大字、关于页、页脚等，保存后前台立即生效。</p>
+      <div class="tile"><div id="settingsForm"></div>
+        <div class="actions"><button class="btn" onclick="saveSettings()">保存设置 <span>→</span></button></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-posts">
+      <h1>文章</h1><p class="sub">公开文章立即显示在博客；草稿不公开。</p>
+      <div class="tile">
+        <h2 id="postFormTitle">写文章</h2>
+        <input type="hidden" id="postId">
+        <div class="field"><label>标题</label><input id="pTitle" type="text" placeholder="文章标题"></div>
+        <div class="row">
+          <div class="field"><label>分类</label><input id="pCat" type="text" placeholder="如 技术"></div>
+          <div class="field"><label>标签</label><input id="pTags" type="text" placeholder="空格或逗号分隔"></div>
+        </div>
+        <div class="field"><label>摘要</label><input id="pExcerpt" type="text" placeholder="列表页显示的摘要"></div>
+        <div class="field"><label>封面图</label><input id="pCover" type="url" placeholder="图片 URL，或下方上传">
+          <input type="file" accept="image/*" onchange="upload(this,'pCover')"></div>
+        <div class="field"><label>正文（Markdown）</label><textarea id="pBody" style="min-height:240px" placeholder="支持 # 标题、**粗体**、链接、图片、列表、代码块"></textarea></div>
+        <div class="field"><label class="check"><input type="checkbox" id="pDraft"> 存为草稿（不公开）</label></div>
+        <div class="actions">
+          <button class="btn" onclick="savePost()">发布 / 保存 <span>→</span></button>
+          <button class="btn secondary" onclick="clearPost()">新建文章</button>
+        </div>
+      </div>
+      <div id="postList"></div>
+    </section>
+
+    <section class="panel" id="panel-works">
+      <h1>作品</h1><p class="sub">作品展示，保存立即生效。</p>
+      <div class="tile">
+        <input type="hidden" id="workId">
+        <div class="field"><label>名称</label><input id="wTitle" type="text"></div>
+        <div class="field"><label>介绍</label><textarea id="wDesc"></textarea></div>
+        <div class="field"><label>封面图</label><input id="wCover" type="url" placeholder="图片 URL，或下方上传">
+          <input type="file" accept="image/*" onchange="upload(this,'wCover')"></div>
+        <div class="field"><label>链接</label><input id="wLink" type="url" placeholder="https://"></div>
+        <div class="actions"><button class="btn" onclick="saveWork()">保存作品 <span>→</span></button>
+          <button class="btn secondary" onclick="clearWork()">新建作品</button></div>
+      </div>
+      <div id="workList"></div>
+    </section>
+
+    <section class="panel" id="panel-photos">
+      <h1>相册</h1><p class="sub">照片上传后保存，立即显示在相册。</p>
+      <div class="tile">
+        <div class="field"><label>照片</label><input id="phUrl" type="url" placeholder="图片 URL，或下方上传">
+          <input type="file" accept="image/*" onchange="upload(this,'phUrl')"></div>
+        <div class="row">
+          <div class="field"><label>标题</label><input id="phTitle" type="text"></div>
+          <div class="field"><label>说明</label><input id="phCaption" type="text"></div>
+        </div>
+        <div class="actions"><button class="btn" onclick="savePhoto()">保存照片 <span>→</span></button></div>
+      </div>
+      <div id="photoList"></div>
+    </section>
+
+    <section class="panel" id="panel-account">
+      <h1>账户安全</h1><p class="sub">修改登录密码，密码以哈希形式存入数据库。</p>
+      <div class="tile" style="max-width:560px">
+        <div class="field"><label>当前密码</label><input id="curPw" type="password" autocomplete="current-password"></div>
+        <div class="field"><label>新密码</label><input id="newPw" type="password" autocomplete="new-password">
+          <p class="helper">至少 10 位，建议字母 + 数字 + 符号组合。</p></div>
+        <div class="actions"><button class="btn" onclick="changePassword()">修改密码 <span>→</span></button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = location.pathname.replace(/\/+$/, '') + '/api';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, { headers: { 'Content-Type': 'application/json', 'X-Ivan-Admin': '1' }, ...opt });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+  return d;
+}
+let notifyTimer;
+function notify(text, kind = 'success') {
+  const n = $('notify');
+  n.className = 'notify show ' + kind;
+  n.innerHTML = '<b>' + (kind === 'success' ? '成功' : '错误') + '</b>' + esc(text);
+  clearTimeout(notifyTimer);
+  notifyTimer = setTimeout(() => n.className = 'notify', 5000);
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 登录 / 退出
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('loginErr'); err.className = 'notify error';
+  try {
+    await api('/login', { method: 'POST', body: JSON.stringify({ username: $('username').value, password: $('password').value }) });
+    $('password').value = '';
+    await showApp();
+  } catch (ex) {
+    err.innerHTML = '<b>登录失败</b>' + esc(ex.message);
+    err.className = 'notify error show';
+  }
+});
+async function logout() { await api('/logout', { method: 'POST' }); location.reload(); }
+
+// 侧边导航切换
+$('sidenav').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-panel]'); if (!btn) return;
+  document.querySelectorAll('#sidenav button').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('section.panel').forEach(s => s.classList.toggle('active', s.id === 'panel-' + btn.dataset.panel));
+});
+
+const SETTING_LABELS = { heroEyebrow: '主页顶部小字', heroLine1: '大字第一行', heroLine2: '大字第二行（高亮词前）',
+  heroHighlight: '大字高亮词', heroSubtitleEn: '英文副标题', blogIntro: '博客简介',
+  aboutTitle: '关于页标题', aboutSubtitle: '关于页副题', aboutBody: '关于页正文', footerNote: '页脚晚安语' };
+let settingKeys = [], postCache = [], workCache = [];
+
+async function showApp() {
+  const me = await api('/me');
+  $('loginView').hidden = true; $('appView').hidden = false;
+  $('who').textContent = me.username;
+  $('dbTag').textContent = me.db === 'mysql' ? 'MySQL' : 'SQLite 开发模式';
+  const c = me.counts;
+  $('stats').innerHTML = [['公开文章', c.posts], ['草稿', c.drafts], ['作品', c.works], ['照片', c.photos]]
+    .map(([l, n]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('');
+  const s = await api('/settings');
+  settingKeys = Object.keys(SETTING_LABELS).filter(k => k in s);
+  $('settingsForm').innerHTML = settingKeys.map(k =>
+    `<div class="field"><label>${SETTING_LABELS[k]}</label>${k === 'aboutBody'
+      ? `<textarea id="s_${k}" style="min-height:180px">${esc(s[k])}</textarea>`
+      : `<input id="s_${k}" type="text" value="${esc(s[k])}">`}</div>`).join('');
+  await loadAll();
+}
+async function loadAll() {
+  postCache = await api('/posts');
+  $('postList').innerHTML = postCache.length
+    ? `<table><thead><tr><th>标题</th><th>状态</th><th>分类</th><th>日期</th><th>操作</th></tr></thead><tbody>${
+        postCache.map(p => `<tr><td>${esc(p.title)}</td>
+          <td><span class="tag ${p.draft ? 'gray' : 'green'}">${p.draft ? '草稿' : '公开'}</span></td>
+          <td>${esc(p.category || '—')}</td><td>${esc(String(p.created_at || '').slice(0, 10))}</td>
+          <td><button class="btn ghost sm" onclick="editPost(${p.id})">编辑</button>
+              <button class="btn ghost sm" style="color:var(--red)" onclick="del('posts',${p.id})">删除</button></td></tr>`).join('')
+      }</tbody></table>`
+    : '<div class="empty">还没有文章。</div>';
+  workCache = await api('/works');
+  $('workList').innerHTML = workCache.length
+    ? `<table><thead><tr><th>封面</th><th>名称</th><th>介绍</th><th>操作</th></tr></thead><tbody>${
+        workCache.map(w => `<tr><td>${w.cover ? `<img src="${esc(w.cover)}">` : '—'}</td><td>${esc(w.title)}</td>
+          <td>${esc(w.description || '')}</td>
+          <td><button class="btn ghost sm" onclick="editWork(${w.id})">编辑</button>
+              <button class="btn ghost sm" style="color:var(--red)" onclick="del('works',${w.id})">删除</button></td></tr>`).join('')
+      }</tbody></table>`
+    : '<div class="empty">还没有作品。</div>';
+  const photos = await api('/photos');
+  $('photoList').innerHTML = photos.length
+    ? `<table><thead><tr><th>照片</th><th>标题</th><th>说明</th><th>操作</th></tr></thead><tbody>${
+        photos.map(p => `<tr><td><img src="${esc(p.url)}"></td><td>${esc(p.title || '—')}</td><td>${esc(p.caption || '')}</td>
+          <td><button class="btn ghost sm" style="color:var(--red)" onclick="del('photos',${p.id})">删除</button></td></tr>`).join('')
+      }</tbody></table>`
+    : '<div class="empty">还没有照片。</div>';
+}
+async function saveSettings() {
+  try {
+    const o = {}; settingKeys.forEach(k => o[k] = $('s_' + k).value);
+    await api('/settings', { method: 'PUT', body: JSON.stringify(o) });
+    notify('设置已保存，刷新前台立即生效。');
+  } catch (e) { notify(e.message, 'error'); }
+}
+async function upload(input, target) {
+  const f = input.files[0]; if (!f) return;
+  if (f.size > 8 * 1024 * 1024) return notify('图片不能超过 8MB', 'error');
+  const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  try {
+    const d = await api('/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) });
+    $(target).value = d.url; notify('图片已上传。');
+  } catch (e) { notify(e.message, 'error'); }
+}
+function clearPost() {
+  $('postId').value = ''; ['pTitle','pCat','pTags','pExcerpt','pCover','pBody'].forEach(i => $(i).value = '');
+  $('pDraft').checked = false; $('postFormTitle').textContent = '写文章';
+}
+function editPost(id) {
+  const p = postCache.find(x => x.id === id); if (!p) return;
+  $('postId').value = p.id; $('pTitle').value = p.title; $('pCat').value = p.category || '';
+  $('pTags').value = p.tags || ''; $('pExcerpt').value = p.excerpt || ''; $('pCover').value = p.cover || '';
+  $('pBody').value = p.body || ''; $('pDraft').checked = !!p.draft;
+  $('postFormTitle').textContent = '编辑文章'; scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function savePost() {
+  try {
+    await api('/posts', { method: 'POST', body: JSON.stringify({ id: $('postId').value || null,
+      title: $('pTitle').value, category: $('pCat').value, tags: $('pTags').value,
+      excerpt: $('pExcerpt').value, cover: $('pCover').value, body: $('pBody').value, draft: $('pDraft').checked }) });
+    notify($('pDraft').checked ? '草稿已保存，不公开。' : '文章已发布，立即生效。');
+    clearPost(); await loadAll();
+  } catch (e) { notify(e.message, 'error'); }
+}
+function clearWork() { $('workId').value = ''; ['wTitle','wDesc','wCover','wLink'].forEach(i => $(i).value = ''); }
+function editWork(id) {
+  const w = workCache.find(x => x.id === id); if (!w) return;
+  $('workId').value = w.id; $('wTitle').value = w.title; $('wDesc').value = w.description || '';
+  $('wCover').value = w.cover || ''; $('wLink').value = w.link || '';
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function saveWork() {
+  try {
+    await api('/works', { method: 'POST', body: JSON.stringify({ id: $('workId').value || null,
+      title: $('wTitle').value, description: $('wDesc').value, cover: $('wCover').value, link: $('wLink').value }) });
+    notify('作品已保存，立即生效。'); clearWork(); await loadAll();
+  } catch (e) { notify(e.message, 'error'); }
+}
+async function savePhoto() {
+  try {
+    await api('/photos', { method: 'POST', body: JSON.stringify({ url: $('phUrl').value, title: $('phTitle').value, caption: $('phCaption').value }) });
+    notify('照片已保存，立即生效。');
+    ['phUrl','phTitle','phCaption'].forEach(i => $(i).value = ''); await loadAll();
+  } catch (e) { notify(e.message, 'error'); }
+}
+async function del(table, id) {
+  if (!confirm('确定删除？此操作不可恢复。')) return;
+  try { await api('/' + table, { method: 'DELETE', body: JSON.stringify({ id }) }); notify('已删除。'); await loadAll(); }
+  catch (e) { notify(e.message, 'error'); }
+}
+async function changePassword() {
+  try {
+    await api('/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: $('curPw').value, newPassword: $('newPw').value }) });
+    $('curPw').value = ''; $('newPw').value = '';
+    notify('密码已修改，下次登录用新密码。');
+  } catch (e) { notify(e.message, 'error'); }
+}
+api('/me').then(showApp).catch(() => { $('loginView').hidden = false; });
+</script>
+</body>
+</html>

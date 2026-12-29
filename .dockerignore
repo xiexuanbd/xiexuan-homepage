@@ -1,5 +1,3 @@
-node_modules/
-.vscode/
-.github/
-.git/
-.astro/
+data
+node_modules
+*.log
