@@ -149,6 +149,7 @@ section.panel.active{display:block}
     <button data-panel="posts">文章</button>
     <button data-panel="works">作品</button>
     <button data-panel="photos">相册</button>
+    <button data-panel="messages">留言</button>
     <button data-panel="account">账户安全</button>
   </nav>
   <main>
@@ -218,6 +219,11 @@ section.panel.active{display:block}
       <div id="photoList"></div>
     </section>
 
+    <section class="panel" id="panel-messages">
+      <h1>留言</h1><p class="sub">游客留言板内容，删除后前台立即不显示。</p>
+      <div id="messageList"></div>
+    </section>
+
     <section class="panel" id="panel-account">
       <h1>账户安全</h1><p class="sub">修改登录密码，密码以哈希形式存入数据库。</p>
       <div class="tile" style="max-width:560px">
@@ -283,7 +289,7 @@ async function showApp() {
   $('who').textContent = me.username;
   $('dbTag').textContent = me.db === 'mysql' ? 'MySQL' : 'SQLite 开发模式';
   const c = me.counts;
-  $('stats').innerHTML = [['公开文章', c.posts], ['草稿', c.drafts], ['作品', c.works], ['照片', c.photos]]
+  $('stats').innerHTML = [['公开文章', c.posts], ['草稿', c.drafts], ['作品', c.works], ['照片', c.photos], ['留言', c.messages || 0]]
     .map(([l, n]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('');
   const s = await api('/settings');
   settingKeys = Object.keys(SETTING_LABELS).filter(k => k in s);
@@ -320,6 +326,14 @@ async function loadAll() {
           <td><button class="btn ghost sm" style="color:var(--red)" onclick="del('photos',${p.id})">删除</button></td></tr>`).join('')
       }</tbody></table>`
     : '<div class="empty">还没有照片。</div>';
+  const messages = await api('/messages');
+  $('messageList').innerHTML = messages.length
+    ? `<table><thead><tr><th>昵称</th><th>留言</th><th>时间</th><th>操作</th></tr></thead><tbody>${
+        messages.map(m => `<tr><td>${esc(m.nickname)}</td><td>${esc(m.content)}</td>
+          <td>${esc(String(m.created_at || '').slice(0, 16))}</td>
+          <td><button class="btn ghost sm" style="color:var(--red)" onclick="del('messages',${m.id})">删除</button></td></tr>`).join('')
+      }</tbody></table>`
+    : '<div class="empty">还没有留言。</div>';
 }
 async function saveSettings() {
   try {

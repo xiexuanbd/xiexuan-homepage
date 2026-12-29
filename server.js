@@ -13,7 +13,7 @@ const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 // ---------- 隐藏后台路径 ----------
-const RESERVED = new Set(['/admin', '/api', '/blog', '/works', '/gallery', '/about', '/uploads', '/robots.txt']);
+const RESERVED = new Set(['/admin', '/api', '/blog', '/works', '/gallery', '/about', '/guestbook', '/uploads', '/robots.txt']);
 function normalizeAdminPath(p) {
   p = String(p || '').trim().replace(/\/+$/, '');
   if (!p.startsWith('/')) p = '/' + p;
@@ -68,6 +68,7 @@ const SCHEMA_MYSQL = [
   "CREATE TABLE IF NOT EXISTS works (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(500) NOT NULL, description TEXT, cover TEXT, link TEXT, sort INT DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS photos (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(500) DEFAULT '', caption TEXT, url TEXT NOT NULL, sort INT DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(100) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+  "CREATE TABLE IF NOT EXISTS messages (id INT AUTO_INCREMENT PRIMARY KEY, nickname VARCHAR(60) NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash CHAR(64) NOT NULL, status TINYINT DEFAULT 1, created_ts BIGINT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_msg_ip (ip_hash, created_ts), INDEX idx_msg_status (status, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS login_attempts (id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(64) NOT NULL, username VARCHAR(100) NOT NULL, fail_count INT DEFAULT 0, window_start BIGINT NOT NULL, locked_until BIGINT DEFAULT 0, UNIQUE KEY uq_ip_user (ip, username)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 ];
 const SCHEMA_SQLITE = [
@@ -76,6 +77,7 @@ const SCHEMA_SQLITE = [
   "CREATE TABLE IF NOT EXISTS works (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT DEFAULT '', cover TEXT DEFAULT '', link TEXT DEFAULT '', sort INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT DEFAULT '', caption TEXT DEFAULT '', url TEXT NOT NULL, sort INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+  "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash TEXT NOT NULL, status INTEGER DEFAULT 1, created_ts INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT NOT NULL, username TEXT NOT NULL, fail_count INTEGER DEFAULT 0, window_start INTEGER NOT NULL, locked_until INTEGER DEFAULT 0, UNIQUE(ip, username))",
 ];
 
@@ -186,8 +188,8 @@ function md(src) {
 }
 async function layout(title, body) {
   const s = await getSettings();
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="好好睡觉是目前世界的真理。IvanXie 的个人博客。"><link rel="stylesheet" href="/style.css?v=flow3"></head><body>
-<header class="nav"><a class="logo" href="/">IvanXie</a><nav><a href="/">首页</a><a href="/blog">博客</a><a href="/works">作品</a><a href="/gallery">相册</a><a href="/about">关于</a></nav></header>
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="好好睡觉是目前世界的真理。IvanXie 的个人博客。"><link rel="stylesheet" href="/style.css?v=gb1"></head><body>
+<header class="nav"><a class="logo" href="/">IvanXie</a><nav><a href="/">首页</a><a href="/blog">博客</a><a href="/works">作品</a><a href="/gallery">相册</a><a href="/guestbook">留言板</a><a href="/about">关于</a></nav></header>
 <main>${body}</main><footer>${esc(s.footerNote)}</footer></body></html>`;
 }
 const dateStr = v => String(v || '').slice(0, 10);
@@ -200,6 +202,81 @@ async function home() {
 <div class="hero-in"><p class="eyebrow">${esc(s.heroEyebrow)}</p><h1>${esc(s.heroLine1)}<br>${esc(s.heroLine2)}<span class="accent">${esc(s.heroHighlight)}</span></h1>
 <p class="en">“${esc(s.heroSubtitleEn)}”</p><div class="cta"><a class="btn" href="/blog">读博客</a><a class="btn ghost" href="/works">看作品</a></div></div></section>
 <section class="wrap"><h2>最新文章</h2><p class="muted">${esc(s.blogIntro)}</p>${posts.length ? `<div class="grid">${posts.map(postCard).join('')}</div>` : '<p class="empty">还没有文章，敬请期待。</p>'}</section>`);
+}
+
+// ---------- 留言板 ----------
+const ipHash = req => crypto.createHash('sha256').update(clientIp(req)).digest('hex');
+const charLen = s => [...String(s)].length;
+async function guestbookList() {
+  return all('SELECT id, nickname, content, created_at FROM messages WHERE status = 1 ORDER BY id DESC LIMIT 100');
+}
+async function guestbookApi(req, res) {
+  if (req.method === 'GET') return json(res, 200, await guestbookList());
+  if (req.method !== 'POST') return json(res, 405, { error: '方法不允许' });
+  const b = await readBody(req).catch(() => null);
+  if (!b) return json(res, 400, { error: '请求不合法' });
+  if (String(b.website || '').trim()) return json(res, 400, { error: '请求不合法' }); // 蜜罐
+  const nickname = String(b.nickname || '').trim() || '游客';
+  const content = String(b.content || '').trim();
+  if (charLen(nickname) > 20) return json(res, 400, { error: '昵称不能超过 20 字' });
+  if (charLen(content) < 1 || charLen(content) > 500) return json(res, 400, { error: '留言需 1-500 字' });
+  if ((content.match(/https?:\/\/|www\./gi) || []).length > 2) return json(res, 400, { error: '留言里链接太多了' });
+  const hash = ipHash(req), now = Date.now();
+  const recent = await all('SELECT content, created_ts FROM messages WHERE ip_hash = ? AND created_ts > ? ORDER BY id DESC',
+    [hash, now - 10 * 60 * 1000]);
+  if (recent.some(m => m.content === content)) return json(res, 409, { error: '这条留言刚发过啦' });
+  if (recent.length && now - Number(recent[0].created_ts) < 10 * 1000)
+    return json(res, 429, { error: '发得太快啦，歇 10 秒再来' }, { 'Retry-After': '10' });
+  if (recent.filter(m => now - Number(m.created_ts) < 60 * 1000).length >= 5)
+    return json(res, 429, { error: '一分钟最多留 5 条，歇一会儿吧' }, { 'Retry-After': '60' });
+  const r = await q('INSERT INTO messages (nickname, content, ip_hash, status, created_ts) VALUES (?, ?, ?, 1, ?)',
+    [nickname, content, hash, now]);
+  const row = await one('SELECT id, nickname, content, created_at FROM messages WHERE id = ?', [r.insertId]);
+  return json(res, 200, { ok: true, message: row });
+}
+async function guestbookPage() {
+  const msgs = await guestbookList();
+  const emojis = ['😀','😂','🥰','😎','🤔','👍','❤️','🎉','🌙','⭐','🍵','🐱'];
+  const item = m => `<article class="msg"><div class="msg-head"><b>${esc(m.nickname)}</b><small>${esc(String(m.created_at || '').slice(0, 16))}</small></div><p>${esc(m.content).replace(/\n/g, '<br>')}</p></article>`;
+  return layout('留言板 · IvanXie', `<section class="wrap page guestbook"><h1>留言板</h1>
+<p class="muted">路过打个招呼吧，不用登录。好好说话，晚安好梦 🌙</p>
+<form class="gb-form" id="gbForm">
+  <input id="gbNick" type="text" maxlength="20" placeholder="昵称（可选，不填就是游客）" autocomplete="nickname">
+  <textarea id="gbContent" maxlength="500" rows="4" placeholder="写点什么…（1-500 字）" required></textarea>
+  <input id="gbWebsite" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0">
+  <div class="gb-bar"><div class="gb-emoji">${emojis.map(e => `<button type="button" class="emoji" data-e="${e}">${e}</button>`).join('')}</div>
+  <span class="gb-count" id="gbCount">0/500</span><button class="btn gb-submit" type="submit">留言</button></div>
+  <p class="gb-tip" id="gbTip"></p>
+</form>
+<div class="msg-list" id="msgList">${msgs.length ? msgs.map(item).join('') : '<p class="empty">还没有留言，来坐第一排。</p>'}</div>
+<script>
+(function(){
+  var ta=document.getElementById('gbContent'),tip=document.getElementById('gbTip'),count=document.getElementById('gbCount');
+  ta.addEventListener('input',function(){count.textContent=[...ta.value].length+'/500';});
+  document.querySelectorAll('.emoji').forEach(function(b){b.addEventListener('click',function(){
+    var s=ta.selectionStart||ta.value.length,e=ta.selectionEnd||s;
+    ta.value=ta.value.slice(0,s)+b.dataset.e+ta.value.slice(e);
+    ta.focus();ta.selectionStart=ta.selectionEnd=s+b.dataset.e.length;
+    count.textContent=[...ta.value].length+'/500';});});
+  function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  document.getElementById('gbForm').addEventListener('submit',async function(ev){
+    ev.preventDefault();tip.textContent='';
+    try{
+      var r=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nickname:document.getElementById('gbNick').value,content:ta.value,
+          website:document.getElementById('gbWebsite').value})});
+      var d=await r.json().catch(function(){return{};});
+      if(!r.ok)throw new Error(d.error||'发送失败');
+      ta.value='';count.textContent='0/500';tip.textContent='留言成功 🎉';
+      var list=await (await fetch('/api/guestbook')).json();
+      document.getElementById('msgList').innerHTML=list.map(function(m){
+        return '<article class="msg"><div class="msg-head"><b>'+escHtml(m.nickname)+'</b><small>'+
+          escHtml(String(m.created_at||'').slice(0,16))+'</small></div><p>'+
+          escHtml(m.content).replace(/\\n/g,'<br>')+'</p></article>';}).join('');
+    }catch(e){tip.textContent=e.message;}
+  });
+})();
+</script></section>`);
 }
 
 // ---------- HTTP 基础 ----------
@@ -281,7 +358,8 @@ async function adminApi(req, res, url) {
       posts: await c('SELECT COUNT(*) AS n FROM posts WHERE draft = 0'),
       drafts: await c('SELECT COUNT(*) AS n FROM posts WHERE draft = 1'),
       works: await c('SELECT COUNT(*) AS n FROM works'),
-      photos: await c('SELECT COUNT(*) AS n FROM photos') } });
+      photos: await c('SELECT COUNT(*) AS n FROM photos'),
+      messages: await c('SELECT COUNT(*) AS n FROM messages') } });
   }
   if (route === '/change-password' && req.method === 'POST') {
     const row = await one('SELECT * FROM users WHERE id = ?', [user.id]);
@@ -325,6 +403,9 @@ async function adminApi(req, res, url) {
     }
     if (route === '/' + table && req.method === 'DELETE') { await q(`DELETE FROM ${table} WHERE id = ?`, [b.id]); return J(200, { ok: true }); }
   }
+  if (route === '/messages' && req.method === 'GET')
+    return J(200, await all('SELECT id, nickname, content, status, created_at FROM messages ORDER BY id DESC LIMIT 200'));
+  if (route === '/messages' && req.method === 'DELETE') { await q('DELETE FROM messages WHERE id = ?', [b.id]); return J(200, { ok: true }); }
   if (route === '/upload' && req.method === 'POST') {
     const m = /^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/.exec(b.dataUrl || '');
     if (!m) return J(400, { error: '只支持图片' });
@@ -379,6 +460,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, 'text/html; charset=utf-8', await layout('相册 · IvanXie',
         `<section class="wrap page"><h1>相册</h1>${w.length ? `<div class="grid photos">${w.map(x => `<figure class="card"><img src="${esc(x.url)}"><figcaption>${esc(x.title)} ${esc(x.caption)}</figcaption></figure>`).join('')}</div>` : '<p class="empty">还没有照片，敬请期待。</p>'}</section>`));
     }
+    if (p === '/guestbook') return send(res, 200, 'text/html; charset=utf-8', await guestbookPage());
+    if (p === '/api/guestbook') return await guestbookApi(req, res);
     if (p === '/about') {
       const s = await getSettings();
       return send(res, 200, 'text/html; charset=utf-8', await layout('关于 · IvanXie',
