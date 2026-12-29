@@ -68,7 +68,7 @@ const SCHEMA_MYSQL = [
   "CREATE TABLE IF NOT EXISTS works (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(500) NOT NULL, description TEXT, cover TEXT, link TEXT, sort INT DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS photos (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(500) DEFAULT '', caption TEXT, url TEXT NOT NULL, sort INT DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(100) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-  "CREATE TABLE IF NOT EXISTS messages (id INT AUTO_INCREMENT PRIMARY KEY, nickname VARCHAR(60) NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash CHAR(64) NOT NULL, status TINYINT DEFAULT 1, created_ts BIGINT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_msg_ip (ip_hash, created_ts), INDEX idx_msg_status (status, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+  "CREATE TABLE IF NOT EXISTS messages (id INT AUTO_INCREMENT PRIMARY KEY, nickname VARCHAR(60) NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash CHAR(64) NOT NULL, subnet_hash CHAR(64) DEFAULT '', status TINYINT DEFAULT 1, created_ts BIGINT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_msg_ip (ip_hash, created_ts), INDEX idx_msg_status (status, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
   "CREATE TABLE IF NOT EXISTS login_attempts (id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(64) NOT NULL, username VARCHAR(100) NOT NULL, fail_count INT DEFAULT 0, window_start BIGINT NOT NULL, locked_until BIGINT DEFAULT 0, UNIQUE KEY uq_ip_user (ip, username)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 ];
 const SCHEMA_SQLITE = [
@@ -77,7 +77,7 @@ const SCHEMA_SQLITE = [
   "CREATE TABLE IF NOT EXISTS works (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT DEFAULT '', cover TEXT DEFAULT '', link TEXT DEFAULT '', sort INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT DEFAULT '', caption TEXT DEFAULT '', url TEXT NOT NULL, sort INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)",
-  "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash TEXT NOT NULL, status INTEGER DEFAULT 1, created_ts INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+  "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL DEFAULT '游客', content TEXT NOT NULL, ip_hash TEXT NOT NULL, subnet_hash TEXT DEFAULT '', status INTEGER DEFAULT 1, created_ts INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
   "CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT NOT NULL, username TEXT NOT NULL, fail_count INTEGER DEFAULT 0, window_start INTEGER NOT NULL, locked_until INTEGER DEFAULT 0, UNIQUE(ip, username))",
 ];
 
@@ -106,6 +106,7 @@ const DUMMY_HASH = hashPassword(crypto.randomBytes(18).toString('hex'));
 
 async function initDb() {
   for (const sql of (MYSQL ? SCHEMA_MYSQL : SCHEMA_SQLITE)) await q(sql);
+  try { await q(MYSQL ? "ALTER TABLE messages ADD COLUMN subnet_hash CHAR(64) DEFAULT ''" : "ALTER TABLE messages ADD COLUMN subnet_hash TEXT DEFAULT ''"); } catch {}
   const existing = new Set((await all('SELECT `key` FROM settings')).map(r => r.key));
   for (const [k, v] of Object.entries(DEFAULTS))
     if (!existing.has(k)) await q('INSERT INTO settings (`key`, value) VALUES (?, ?)', [k, v]);
@@ -210,8 +211,10 @@ async function home() {
 }
 
 // ---------- 留言板 ----------
-const ipHash = req => {
-  // 出口 IP 可能在同一网段内轮换，按 /24 网段 + UA 做限流指纹，避免刷屏绕过
+const ipHash = req => crypto.createHash('sha256')
+  .update(clientIp(req) + '|' + (req.headers['user-agent'] || '')).digest('hex');
+const subnetHash = req => {
+  // 出口 IP 可能在同一网段内轮换，网段+UA 做第二道限流
   let ip = clientIp(req);
   const m = ip.match(/^(\d+\.\d+\.\d+)\.\d+$/);
   if (m) ip = m[1] + '.0/24';
@@ -240,8 +243,13 @@ async function guestbookApi(req, res) {
     return json(res, 429, { error: '发得太快啦，歇 10 秒再来' }, { 'Retry-After': '10' });
   if (recent.filter(m => now - Number(m.created_ts) < 60 * 1000).length >= 5)
     return json(res, 429, { error: '一分钟最多留 5 条，歇一会儿吧' }, { 'Retry-After': '60' });
-  const r = await q('INSERT INTO messages (nickname, content, ip_hash, status, created_ts) VALUES (?, ?, ?, 1, ?)',
-    [nickname, content, hash, now]);
+  const sub = subnetHash(req);
+  const subRecent = await all('SELECT created_ts FROM messages WHERE subnet_hash = ? AND created_ts > ?',
+    [sub, now - 60 * 1000]);
+  if (subRecent.length >= 8)
+    return json(res, 429, { error: '留言太频繁啦，歇一会儿吧' }, { 'Retry-After': '60' });
+  const r = await q('INSERT INTO messages (nickname, content, ip_hash, subnet_hash, status, created_ts) VALUES (?, ?, ?, ?, 1, ?)',
+    [nickname, content, hash, sub, now]);
   const row = await one('SELECT id, nickname, content, created_at FROM messages WHERE id = ?', [r.insertId]);
   return json(res, 200, { ok: true, message: row });
 }
