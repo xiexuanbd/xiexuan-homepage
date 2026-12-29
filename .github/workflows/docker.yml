@@ -10,9 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build site from source
         run: |
-          if [ -f dist.zip ]; then unzip -o dist.zip; fi
+          if [ -f package.json ]; then
+            npm ci
+            npm run build
+          elif [ -f dist.zip ]; then
+            unzip -o dist.zip
+          fi
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
